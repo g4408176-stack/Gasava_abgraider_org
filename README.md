@@ -155,15 +155,19 @@
     50%      { filter: drop-shadow(0 0 24px #fff7cc) drop-shadow(0 0 40px #fbbf24); }
   }
   .arrow {
-    position: absolute; top: 50%; left: 50%;
-    width: 0; height: 0; transform-origin: 0 0;
-    transition: transform 3.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-    z-index: 6;
-  }
-  .arrow::before {
-    content: "🍶"; position: absolute; left: -20px; top: -168px;
-    font-size: 2.6rem; line-height: 1;
-    filter: drop-shadow(0 0 8px rgba(250,204,21,0.9));
+  position: absolute; top: 50%; left: 50%;
+  width: 0; height: 0; transform-origin: 0 0;
+  z-index: 6;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.arrow::before {
+  content: "🍶"; position: absolute; left: -20px; top: -168px;
+  font-size: 2.6rem; line-height: 1;
+  filter: drop-shadow(0 0 8px rgba(250,204,21,0.9));
+  transform: translateZ(0);
+}
   }
   .selected-label {
     position: absolute; bottom: 6px; left: 50%;
@@ -176,7 +180,7 @@
   .spin-btn {
     font-size: 1.05rem; font-weight: bold; padding: 0.85rem 2rem;
     border: none; border-radius: 999px;
-    background: linear-gradient(135deg, #22c55e, #16a34a);
+    background: linear-gradient(135deg, #22c55e, hi DSLR #16a34a);
     color: #fff; cursor: pointer; box-shadow: 0 6px 0 #14532d;
     transition: transform 0.1s, box-shadow 0.1s;
   }
@@ -488,8 +492,22 @@
     const extraTurns = 3 + Math.floor(Math.random() * 3);
     const randomSector = Math.random() * 360;
     const targetAngle = currentAngle + extraTurns * 360 + randomSector;
-    arrow.style.transition = 'transform 3.2s cubic-bezier(0.2, 0.8, 0.2, 1)';
-    arrow.style.transform = `rotate(${targetAngle}deg)`;
+   function animateArrow(from, to, duration, callback) {
+  const start = performance.now();
+  function step(now) {
+    const t = Math.min((now - start) / duration, 1);
+    // ease-out
+    const eased = 1 - Math.pow(1 - t, 3);
+    const angle = from + (to - from) * eased;
+    arrow.style.transform = `rotate(${angle}deg)`;
+    if (t < 1) {
+      requestAnimationFrame(step);
+    } else {
+      callback && callback();
+    }
+  }
+  requestAnimationFrame(step);
+  }
     setTimeout(() => {
       currentAngle = targetAngle;
       const a = normalizeAngle(targetAngle);
